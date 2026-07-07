@@ -114,7 +114,7 @@ code is reusable there:
 - **Flipper Zero (STM32WB55):** STM32 RDP (readout protection) + a FAP/firmware-side PIN gate; the Flipper
   already has its own pin lock. Out of scope.
 - **Raspberry Pi SD images:** this is a full-disk-encryption problem (LUKS + a dead-man unlock), handled at
-  the Linux layer, not a boot-gate. The repo's roadmap notes a **host-side** "amnesiac Tails" direction
+  the Linux layer, not a boot-gate. The repo's roadmap notes a **host-side** "amnesiac Tails" direction,
   which is the right home for SBC/PC anti-forensics.
 - **Orbic / Android (ADB):** Android FDE/FBE + a wipe trigger; again a platform-native problem.
 
