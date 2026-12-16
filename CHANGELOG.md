@@ -38,7 +38,7 @@ Releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **ROM SPI bypass brick** — forensic obliteration via the ESP32's ROM SPI driver, bypassing IDF flash protection. No committed test log verifies a live erase on the CYD 2432S028.
+- **ROM SPI bypass brick** — forensic obliteration via the ESP32's ROM SPI driver, bypassing IDF flash protection. Hardware-validated on the CYD 2432S028 in June 2026. The full flash read back as `0xFF`. The live test log is not in this repository.
 - **Overwrite-then-erase + raw-read verify** — forensic-grade wipe: random overwrite, then erase, then raw-read verification that every byte is `0xFF` for all internal partitions.
 - **SD full-LBA raw wipe (SDMMC)** — raw sector-level erasure of the entire SD card (LBA 0 through last sector), bypassing the filesystem. Multi-pass support with secure-erase patterns. File-level fallback when raw access is unavailable.
 - **Guardian dead-man gate** — standalone firmware-agnostic factory partition that gates boot, then jumps to unmodified firmware in OTA. Works with any ESP32-based firmware (Marauder, GhostESP, Bruce, HaleHound, Meshtastic, etc.). 56-line `.ino`.

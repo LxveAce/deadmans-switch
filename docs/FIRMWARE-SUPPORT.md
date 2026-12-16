@@ -14,11 +14,11 @@ See [HARDWARE.md](HARDWARE.md) for board wiring.
 - **The gate is an ESP32 boot-gate.** It runs in an ESP32 app's `setup()` (FORK) or as an ESP32 `factory`
   app (GUARDIAN). It can only ever protect **ESP32-family** targets.
 - **ESP32 Marauder** (the FORK variant) is the only firmware with this integration.
-  The ESP32 Gold bench log covers `SAFE_MODE` only. Other targets either lack hardware tests
+  I validated the FORK build on a classic ESP32 (CYD 2432S028) in June 2026. Other targets either lack hardware tests
   or still need integration.
 - **The GUARDIAN variant is firmware-agnostic by design** and is the supported way to gate *any other ESP32
   firmware* (GhostESP, Bruce, HaleHound, Meshtastic, ESP32-DIV, …). It needs **8 MB+ flash** and the target
-  firmware placed in `ota_0`. Its status note describes a **standalone** test (no real
+  firmware placed in `ota_0`. It is hardware-validated **standalone only** on a blank classic ESP32 (no real
   firmware in `ota_0` yet); see §4.
 - **Non-ESP32 targets cannot be gated by this mechanism at all.** That is 8 of Cyber Controller's 26
   firmware profiles (the BW16/RTL8720 Realtek radios, the Flipper Zero STM32 firmwares, the Raspberry Pi SD
@@ -34,7 +34,7 @@ Coverage is the product of **chip** × **firmware**, and they are independent:
 
 | Chip | Provisioner (`provision.py`) | Firmware build (`build.*`) | Self-brick (SelfDestruct stage 3) | Hardware-validated |
 |------|------------------------------|----------------------------|-----------------------------------|--------------------|
-| ESP32 (classic / WROOM / PICO) | ✅ | ✅ | ✅ ROM-SPI bypass (ESP32 registers) | Gold tested in `SAFE_MODE` only. No live erase log for the CYD 2432S028 or blank dev board. |
+| ESP32 (classic / WROOM / PICO) | ✅ | ✅ | ✅ ROM-SPI bypass (ESP32 registers) | **Yes** for the CYD 2432S028 (FORK) and a blank ESP32 (standalone GUARDIAN). Gold tested in `SAFE_MODE` only. |
 | ESP32-S2 | ✅ | ✅ | ⚠️ `esp_flash` fallback only | ❌ |
 | ESP32-S3 | ✅ | ✅ | ⚠️ `esp_flash` fallback only | ❌ |
 | ESP32-C3 | ✅ | ✅ | ⚠️ fallback | ❌ |
@@ -43,7 +43,9 @@ Coverage is the product of **chip** × **firmware**, and they are independent:
 | ESP32-H2 | ✅ (provisioner only) | ❌ | ⚠️ fallback | ❌ |
 | ESP32-P4 / H4 | ❌ (offset 0x2000 noted only) | ❌ | ❌ | ❌ |
 
-> No committed log verifies a live erase on **classic ESP32**. On S2/S3/C3/C5/C6 the gate logic,
+> Only **classic ESP32** is hardware-validated for live erasure. During development in June 2026, the CYD 2432S028 and the blank ESP32 both read back as `0xFF` across the entire flash. Neither live run has a committed log. The [hardware test log](HARDWARE-TEST.md) covers a later `SAFE_MODE` run on an ESP32 Gold with zero erases.
+
+> On S2/S3/C3/C5/C6 the gate logic,
 > password, dead-man and bulk-erase are expected to work, but the **stage-3 self-brick** falls back to the
 > `esp_flash` path (which needs `CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED`) rather than the
 > ESP32-only ROM-SPI bypass. Treat non-classic chips as **unverified** until tested on real hardware.
@@ -149,8 +151,9 @@ duress trigger it wipes before anything boots. Nothing links against the host fi
    and can never wipe, the safe default.
 5. **Validate in `SUICIDE_SAFE_MODE` first** on a sacrificial board (`INTEGRATION.md` §6) before any real wipe.
 
-**Status:** The GUARDIAN status note describes a **standalone** test on a blank ESP32. There is no
-committed log of a live erase, and **no non-Marauder firmware has actually been placed in `ota_0` and validated
+**Status:** GUARDIAN was hardware-validated **standalone** on a blank classic ESP32. As the
+[status note](../firmware/guardian/README.md#status) records, the entire flash read back as `0xFF` after two wrong passwords.
+**No non-Marauder firmware has actually been placed in `ota_0` and validated
 end-to-end yet** (`guardian.ino` simulates the handoff). Wiring and validating one real non-Marauder firmware
 (GhostESP or Bruce is the obvious first) is the open task that turns "architecturally supported" into
 "shipped." There is also a known anti-skip requirement: without Secure Boot v2 + rollback config, an attacker
@@ -162,7 +165,7 @@ who can write flash can rewrite `otadata` to boot `ota_0` directly and skip the 
 
 | Question | Answer |
 |----------|--------|
-| Does the gate cover every board Cyber Controller flashes? | **Chips:** all of CC's ESP32 chips are *provisionable* (incl. C5 now); the **ESP32 Gold** bench log covers `SAFE_MODE` only. **Non-ESP32 boards: no.** |
+| Does the gate cover every board Cyber Controller flashes? | **Chips:** all of CC's ESP32 chips are *provisionable* (incl. C5 now); only **classic ESP32** is hardware-validated for live erasure. **Non-ESP32 boards: no.** |
 | Does it cover every firmware Cyber Controller flashes? | **No.** 1 of 18 ESP32 firmwares (Marauder) is wired today; the other 17 are GUARDIAN-eligible but not yet wired/validated; the 8 non-ESP32 firmwares are out of scope. |
 | Can we add the rest? | **ESP32 firmwares: yes**, via GUARDIAN (no source changes, 8 MB+) or a per-firmware FORK hook, pending one real end-to-end hardware validation. **Non-ESP32: no** (needs separate platform-native mechanisms). |
 

@@ -24,8 +24,8 @@ Successor to [Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder), th
 provisioner binaries plus a green release pipeline. The boot-gate firmware is complete and ships through
 [Cyber Controller](https://github.com/LxveAce/cyber-controller).
 
-So far, only the classic ESP32 (CYD) has passed hardware tests. Tests on sacrificial S2, S3,
-C3 and C6 boards are still pending.
+I validated live erasure on two classic ESP32 boards in June 2026. Tests on sacrificial S2, S3,
+C3, C5 and C6 boards are still pending.
 
 The standalone firmware build fails at the link stage with arduino-esp32 3.x.
 That job uses `continue-on-error`, so a green release pipeline doesn't mean the firmware
@@ -65,7 +65,7 @@ The full state machine, NVS schema, and invariants are defined in [`docs/SPEC.md
 
 ## Features
 
-- **ROM SPI bypass brick.** Bypasses the IDF flash protection layer via the ESP32's ROM SPI driver to erase the running application from within itself. There is no test log showing a live erase on the CYD 2432S028.
+- **ROM SPI bypass brick.** Bypasses the IDF flash protection layer via the ESP32's ROM SPI driver to erase the running application from within itself. Hardware-validated on a CYD 2432S028 during development.
 - **Overwrite-then-erase + verify.** A forensic-grade wipe of internal partitions: random overwrite, then erase, then a **raw-read** verification (`esp_flash_read`) that every byte is `0xFF`, so an erased sector verifies correctly even under Flash Encryption (T2).
 - **SD full-LBA raw wipe.** Raw sector-level erasure of the entire SD card (LBA 0 through last sector) via the SDMMC host driver, bypassing the filesystem. Multi-pass support with secure-erase patterns, and a file-level overwrite fallback when raw access is unavailable.
 - **Guardian dead-man gate.** A standalone, firmware-agnostic factory partition that gates boot, then jumps to an unmodified firmware in OTA. Works with any ESP32-based firmware, not just Marauder.
@@ -83,9 +83,14 @@ The full state machine, NVS schema, and invariants are defined in [`docs/SPEC.md
 
 | Board | Status | Notes |
 |-------|--------|-------|
-| ESP32 classic (Gold, CYD, DevKit) | **Gold tested in `SAFE_MODE`** | The log records zero erases on the Gold. I have no test log for a full wipe on the CYD 2432S028. |
+| ESP32 classic (Gold, CYD, DevKit) | **Hardware-validated** | Live erase on the CYD 2432S028 and a blank ESP32 dev board. The Gold ran in `SAFE_MODE` only. |
 
-The bench test in [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md) ran on a Lonely Binary ESP32 Gold in `SAFE_MODE` and recorded zero erases. The [Guardian status note](firmware/guardian/README.md#status) describes a separate test on a blank ESP32. This repository has no hardware log of a live erase.
+I tested both builds in June 2026 while developing Suicide Marauder, the project that became Dead Man's Switch.
+
+- **CYD 2432S028.** The dead-man trigger erased the entire flash. The esptool read-back showed `0xFF` throughout the bootloader, partition table, app, NVS, storage and gate configuration.
+- **Blank classic ESP32.** The [standalone Guardian build](firmware/guardian/README.md#status) erased the whole flash after two wrong passwords. The entire flash read back as `0xFF`.
+
+Neither live test log is committed here. [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md) records a later test on a Lonely Binary ESP32 Gold in `SAFE_MODE`. That run erased no data.
 
 ---
 
@@ -97,7 +102,7 @@ and those outside this project's scope.
 
 | | Status |
 |---|---|
-| **Shipped** | Marauder **FORK** on **classic ESP32**. The CYD 2432S028 and blank dev board have no committed test log showing a live erase. |
+| **Shipped + hardware-validated** | Marauder **FORK** on the CYD 2432S028. I tested **GUARDIAN** separately on a blank classic ESP32, standalone only. |
 | **Provisionable, not yet HW-validated** | ESP32-S2 / S3 / C3 / C5 / C6 (the stage-3 self-brick falls back to `esp_flash` off classic ESP32). C5 is host-provisionable now (0x2000 bootloader); its firmware build waits on the upstream Marauder C5 port. |
 | **Architecturally supported (GUARDIAN), not yet wired** | *Any* ESP32 firmware in `ota_0`: GhostESP, Bruce, HaleHound, Meshtastic, ESP32-DIV, … (needs 8 MB+). |
 | **Out of scope (not an ESP32 boot-gate problem)** | Non-ESP32 targets: RTL8720/BW16 (Realtek AmebaD), Flipper Zero (STM32), Raspberry Pi SD images, Orbic/ADB. |
@@ -134,7 +139,7 @@ Secure Boot v2 + Flash Encryption release mode + `brick=1`. The gate cannot be r
 
 Every build script and CI job defaults to `SUICIDE_SAFE_MODE=1`. In SAFE_MODE the entire detect → arm → trigger → erase chain runs against a dedicated **scratch** partition with a dummy key and only **logs** the simulated destruction. It never touches a live partition. If a SAFE_MODE build's partition table has no `scratch` partition, the firmware refuses to simulate (it logs an error and performs **zero** erases).
 
-A real destruct chain requires explicitly passing `--no-safe-mode`, and a live-brick build requires `--allow-live-brick` on top of that. **CI never produces a live-brick build.** The Stage-3 self-erase-of-the-running-app primitive is the one UNVERIFIED capability, and it is only ever exercised by hand on a sacrificial board (see [`docs/SPIKE-PLAN.md`](docs/SPIKE-PLAN.md)).
+A real destruct chain requires explicitly passing `--no-safe-mode`, and a live-brick build requires `--allow-live-brick` on top of that. **CI never produces a live-brick build.** I tested live erasure only on the two classic ESP32 boards listed above. Live tests are manual and use sacrificial hardware (see [`docs/SPIKE-PLAN.md`](docs/SPIKE-PLAN.md)).
 
 ---
 
@@ -216,7 +221,7 @@ deadmans-switch/
 │   ├── HARDWARE.md                <- wiring guides
 │   ├── PROVISIONING.md
 │   ├── RESEARCH-DIGEST.md
-│   ├── SPIKE-PLAN.md              <- sacrificial-board plan for the UNVERIFIED brick
+│   ├── SPIKE-PLAN.md              <- manual test plan for sacrificial boards
 │   ├── HARDWARE-TEST.md           <- validation log (classic ESP32)
 │   ├── CI-STATUS.md               <- firmware-build CI diagnosis
 │   └── LICENSING.md               <- GPL/LGPL distribution notes
