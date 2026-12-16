@@ -253,6 +253,31 @@ NVS partition generator (Apache-2.0). Before you redistribute binaries, read the
 [distribution notes](docs/LICENSING.md) for statically linked LGPL components,
 including ESPAsyncWebServer.
 
+### Libraries and build tools
+
+The Arduino build pulls in several other people's work. Thanks to the maintainers
+who make it possible to build for these boards.
+
+| Project | Maintainer or author | Upstream license |
+|---|---|---|
+| Arduino core for ESP32 and ESP-IDF | Espressif Systems | LGPL-2.1 and Apache-2.0, respectively |
+| Mbed TLS | Mbed TLS contributors | Apache-2.0 or GPL-2.0-or-later for dual-licensed files |
+| M5Cardputer | M5Stack | MIT |
+| ArduinoJson | Benoit Blanchon | MIT |
+| LinkedList | Ivan Seidel | MIT |
+| GFX and SSD1306 | Adafruit Industries | BSD |
+| BusIO | Adafruit Industries | MIT |
+| NeoPixel | Adafruit Industries | LGPL-3.0 |
+| TFT_eSPI | Bodmer and contributors | Mixed. See the [original notices and font terms](https://github.com/Bodmer/TFT_eSPI/blob/master/license.txt) |
+| TinyGPSPlus | Mikal Hart | LGPL-2.1-or-later |
+| Arduino CLI | Arduino | GPL-3.0 |
+| PlatformIO Core | PlatformIO | Apache-2.0 |
+
+The flasher uses esptool by Fredrik Ahlberg, Angus Gratton and Espressif Systems
+(GPL-2.0-or-later). Thanks to Holger Krekel and the pytest contributors for the
+host test runner (MIT), and to the PyInstaller maintainers for packaging the
+provisioner (GPL-2.0-or-later with the PyInstaller exception).
+
 ---
 
 ## Connect
