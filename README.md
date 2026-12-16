@@ -83,9 +83,9 @@ The full state machine, NVS schema, and invariants are defined in [`docs/SPEC.md
 
 | Board | Status | Notes |
 |-------|--------|-------|
-| ESP32 classic (Gold, CYD, DevKit) | **Hardware-validated** | ROM SPI bypass confirmed. Full wipe + brick verified on a blank classic ESP32 and on CYD 2432S028. |
+| ESP32 classic (Gold, CYD, DevKit) | **SAFE_MODE bench test** | The log records no live erase. I have no test log for a full wipe on the CYD 2432S028. |
 
-The Guardian standalone gate was hardware-validated on a blank classic ESP32: a wrong-password trigger over serial obliterated the entire flash (bootloader, partition table, app, and config all read back as `0xFF`). See [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md).
+The bench test in [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md) ran in `SAFE_MODE` and recorded zero erases. The [Guardian status note](firmware/guardian/README.md#status) describes a separate test on a blank ESP32. This repository has no hardware log of a live erase.
 
 ---
 

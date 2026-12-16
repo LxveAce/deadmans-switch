@@ -25,7 +25,7 @@ Releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - CI now runs the `provision.py` tests, including checks on guardcfg size. They need only pytest and the standard library.
 - Firmware/board coverage matrix against Cyber Controller, including C5 provisioning.
-- The README now links to `DISCLAIMER.md` for lawful, authorized use, the as-is terms, warranty and liability exclusions, and the legal advice disclaimer.
+- Added `DISCLAIMER.md` and linked it from the README for lawful, authorized use, the as-is terms, warranty and liability exclusions, and the legal advice disclaimer.
 - `.gitattributes` keeps shell scripts on LF and PowerShell scripts on CRLF across CI platforms.
 
 ### Changed
