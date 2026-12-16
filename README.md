@@ -65,7 +65,7 @@ The full state machine, NVS schema, and invariants are defined in [`docs/SPEC.md
 
 ## Features
 
-- **ROM SPI bypass brick.** Bypasses the IDF flash protection layer via the ESP32's ROM SPI driver to erase the running application from within itself. Hardware-validated on classic ESP32 (CYD 2432S028).
+- **ROM SPI bypass brick.** Bypasses the IDF flash protection layer via the ESP32's ROM SPI driver to erase the running application from within itself. There is no test log showing a live erase on the CYD 2432S028.
 - **Overwrite-then-erase + verify.** A forensic-grade wipe of internal partitions: random overwrite, then erase, then a **raw-read** verification (`esp_flash_read`) that every byte is `0xFF`, so an erased sector verifies correctly even under Flash Encryption (T2).
 - **SD full-LBA raw wipe.** Raw sector-level erasure of the entire SD card (LBA 0 through last sector) via the SDMMC host driver, bypassing the filesystem. Multi-pass support with secure-erase patterns, and a file-level overwrite fallback when raw access is unavailable.
 - **Guardian dead-man gate.** A standalone, firmware-agnostic factory partition that gates boot, then jumps to an unmodified firmware in OTA. Works with any ESP32-based firmware, not just Marauder.
@@ -83,9 +83,9 @@ The full state machine, NVS schema, and invariants are defined in [`docs/SPEC.md
 
 | Board | Status | Notes |
 |-------|--------|-------|
-| ESP32 classic (Gold, CYD, DevKit) | **SAFE_MODE bench test** | The log records no live erase. I have no test log for a full wipe on the CYD 2432S028. |
+| ESP32 classic (Gold, CYD, DevKit) | **Gold tested in `SAFE_MODE`** | The log records zero erases on the Gold. I have no test log for a full wipe on the CYD 2432S028. |
 
-The bench test in [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md) ran in `SAFE_MODE` and recorded zero erases. The [Guardian status note](firmware/guardian/README.md#status) describes a separate test on a blank ESP32. This repository has no hardware log of a live erase.
+The bench test in [`docs/HARDWARE-TEST.md`](docs/HARDWARE-TEST.md) ran on a Lonely Binary ESP32 Gold in `SAFE_MODE` and recorded zero erases. The [Guardian status note](firmware/guardian/README.md#status) describes a separate test on a blank ESP32. This repository has no hardware log of a live erase.
 
 ---
 
@@ -97,7 +97,7 @@ and those outside this project's scope.
 
 | | Status |
 |---|---|
-| **Shipped + hardware-validated** | Marauder **FORK** on **classic ESP32** (CYD 2432S028 + blank dev board: wrong-password ×2 wiped flash to `0xFF`). |
+| **Shipped** | Marauder **FORK** on **classic ESP32**. The CYD 2432S028 and blank dev board have no committed test log showing a live erase. |
 | **Provisionable, not yet HW-validated** | ESP32-S2 / S3 / C3 / C5 / C6 (the stage-3 self-brick falls back to `esp_flash` off classic ESP32). C5 is host-provisionable now (0x2000 bootloader); its firmware build waits on the upstream Marauder C5 port. |
 | **Architecturally supported (GUARDIAN), not yet wired** | *Any* ESP32 firmware in `ota_0`: GhostESP, Bruce, HaleHound, Meshtastic, ESP32-DIV, … (needs 8 MB+). |
 | **Out of scope (not an ESP32 boot-gate problem)** | Non-ESP32 targets: RTL8720/BW16 (Realtek AmebaD), Flipper Zero (STM32), Raspberry Pi SD images, Orbic/ADB. |
