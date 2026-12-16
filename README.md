@@ -91,10 +91,9 @@ The Guardian standalone gate was hardware-validated on a blank classic ESP32: a 
 
 ## Board & firmware support
 
-**Full matrix → [`docs/FIRMWARE-SUPPORT.md`](docs/FIRMWARE-SUPPORT.md)** (every Cyber Controller firmware
-profile mapped to its gate-support status: shipped, unvalidated, or out-of-scope).
-
-Quick version:
+The [firmware support table](docs/FIRMWARE-SUPPORT.md) covers each Cyber Controller
+profile. It separates the boards tested on hardware from those still awaiting validation
+and those outside this project's scope.
 
 | | Status |
 |---|---|

@@ -1,6 +1,6 @@
 # Hardware test log: SAFE_MODE gate on a classic ESP32
 
-First real-silicon validation of the boot gate. **SAFE_MODE only. Nothing was ever erased.**
+This was the first boot-gate test on a physical board. **The test ran only in SAFE_MODE. It erased no data.**
 
 ## Device under test
 | | |
@@ -26,7 +26,7 @@ First real-silicon validation of the boot gate. **SAFE_MODE only. Nothing was ev
   `bootloader@0x1000`, `partitions@0x8000`, `boot_app0@0xe000`, `app@0x10000`, `guardcfg@0x1f0000`
   all 5 images hash-verified. (Validates `provision.py` → `bundle.json` → `flash_suicide` end to end.)
 
-## Results: all PASS
+## Results for the SAFE_MODE tests
 | Behavior | Observed | Verdict |
 |---|---|---|
 | Config loads from NVS | `provisioned=1 armed=1 deadman=0 max_att=2 arm_pin=27 …` | ✅ `GateConfig::load` reads the provisioned NVS |
@@ -43,7 +43,7 @@ First real-silicon validation of the boot gate. **SAFE_MODE only. Nothing was ev
   GPU-cheap so a high count does not protect the salted hash offline anyway. Offline resistance is
   **T2 flash-encryption + a strong passphrase**, not iteration count.
 
-## Still UNVERIFIED (out of scope for a SAFE_MODE bench)
+## What this bench test could not verify
 - The **real** (non-SAFE) `esp_partition_erase_range` wipe of `ota_0`/`nvs`/`spiffs`/`guardcfg`.
 - The **boot-chain self-erase ("brick")** still requires the sacrificial-board spike in
   [`SPIKE-PLAN.md`](SPIKE-PLAN.md) before `brick=1` ships.

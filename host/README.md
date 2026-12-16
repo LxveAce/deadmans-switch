@@ -129,9 +129,9 @@ The manifest's offsets are authoritative; do not hardcode `0xe000`.
 
 ---
 
-## Files in this directory
+## Host files
 
-- `provision.py` — the provisioner (stdlib + the NVS generator dependency).
-- `nvs_config.csv.template` — documentation of the exact `sgate` rows emitted (placeholders for
-  salt/hash filled at provision time; **never contains the plaintext password**).
-- `requirements.txt` — the single external dependency plus a convenience `esptool` pin.
+`provision.py` uses the standard library and an NVS generator.
+`nvs_config.csv.template` shows the exact `sgate` rows (the salt and hash replace placeholders
+during provisioning). **The template never contains the plaintext password.**
+`requirements.txt` pins the generator and includes `esptool` for convenience.

@@ -1,4 +1,4 @@
-# CI status: standalone firmware build (best-effort / known-WIP)
+# Why the standalone firmware build fails in CI
 
 _Last updated: 2026-06-27._
 
@@ -29,12 +29,10 @@ Changes to `scripts/build.sh` and `build.yml` fixed three errors before the link
 
 ## Remaining blocker (needs a Linux + ESP32 toolchain to reproduce)
 
-After the above, the build reaches the **link** stage and fails because the esp32 **core + IDF
-libraries are not in the final link**: undefined references to `delay`, `Print::println`,
-`esp_restart`, `esp_partition_find_first`, `esp_ota_set_boot_partition`, `nvs_*`, `mbedtls_*`, for
-**both** the in-repo GUARDIAN sketch and the upstream FORK. Because core symbols like `delay`/`Print`
-are unresolved, this is not about the bootgate sources (which are complete and compile); the link is
-simply not pulling in `libcore.a` + the precompiled IDF archives.
+Both the local GUARDIAN sketch and the upstream FORK compile. The final link omits
+`libcore.a` and the precompiled IDF archives. The linker can't resolve even core
+symbols like `delay` and `Print::println`. The same errors affect `esp_restart`,
+`esp_partition_find_first`, `esp_ota_set_boot_partition`, `nvs_*` and `mbedtls_*`.
 
 ### Likely causes to investigate (on a Linux host with the esp32 core installed)
 

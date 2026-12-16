@@ -1,7 +1,7 @@
 # Safety before flashing, arming or testing
 
 Suicide Marauder can **permanently and irrecoverably destroy data** by design.
-Read these precautions as carefully as the source code to avoid losing your own data by accident.
+Read these precautions and the source before you test. A mistake can cost you your own data.
 
 > **Scope & ethics.** This is an **owner-only, defensive** anti-forensic layer for an ESP32
 > Marauder *you own*, to protect *your own* data against device theft, loss, or coercion, the same
@@ -10,7 +10,7 @@ Read these precautions as carefully as the source code to avoid losing your own 
 > jurisdictions (e.g. US 18 U.S.C. §1519). You are responsible for lawful use. See
 > [`THREAT-MODEL.md`](THREAT-MODEL.md) and [`LICENSING.md`](LICENSING.md).
 
-## The layered safety model (why an accident is hard)
+## Conditions for a wipe
 
 A wipe is only possible when **all** of these are true at once:
 

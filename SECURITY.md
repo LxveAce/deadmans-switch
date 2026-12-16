@@ -13,7 +13,7 @@ Please coordinate disclosure with me.
 
 ## Scope
 
-Security reports are welcome for:
+Please report any of the following privately.
 
 - **Bypass of the gate.** Any path that allows firmware to boot without correct authentication when
   the device is provisioned and armed.

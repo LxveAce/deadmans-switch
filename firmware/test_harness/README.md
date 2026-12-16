@@ -1,8 +1,8 @@
 # SAFE_MODE gate test harness
 
-A throwaway PlatformIO sketch that builds the **real** `firmware/bootgate/*` units with a stub
-"Marauder" so you can exercise the boot gate on actual hardware **without ever erasing anything**
-(`-DSUICIDE_SAFE_MODE` → every destructive call is a logged no-op against the `scratch` partition).
+This PlatformIO sketch links the real `firmware/bootgate/*` code to a Marauder stub.
+With `-DSUICIDE_SAFE_MODE`, the board logs each simulated operation against the
+`scratch` partition without erasing data.
 
 This is the harness behind [`docs/HARDWARE-TEST.md`](../../docs/HARDWARE-TEST.md), where it was
 validated on a classic ESP32-D0WD (4 MB): unprovisioned→PASS, correct→PASS, wrong×`max_att`→SAFE

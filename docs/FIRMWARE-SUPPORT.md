@@ -1,14 +1,15 @@
 # Firmware & Board Coverage: what the boot-gate can protect
 
-> **Scope of this document.** A straight answer to one question: *does the Dead Man's Switch boot-gate
-> cover the same boards and firmwares that the [Cyber Controller](https://github.com/LxveAce/cyber-controller)
-> flasher can write?* It maps every Cyber Controller firmware profile to its gate-support status:
-> what is **shipped + hardware-validated**, what is **architecturally supported but not yet
-> wired/validated**, and what is **out of scope** for an ESP32 boot-gate. Owner-only, defensive framing
-> throughout (see [`SAFETY.md`](SAFETY.md) and [`THREAT-MODEL.md`](THREAT-MODEL.md)). Canonical contract:
-> [`SPEC.md`](SPEC.md); per-board wiring: [`HARDWARE.md`](HARDWARE.md).
+[Cyber Controller](https://github.com/LxveAce/cyber-controller) can flash more devices than
+Dead Man's Switch can protect. The table below lists each profile and distinguishes tested
+boards from designs that still need integration or hardware tests. It also lists targets
+outside the ESP32 family.
 
-## TL;DR
+Use this only to protect your own hardware. Read the [safety notes](SAFETY.md) and
+[threat model](THREAT-MODEL.md). The [specification](SPEC.md) defines the interface.
+See [HARDWARE.md](HARDWARE.md) for board wiring.
+
+## Current support
 
 - **The gate is an ESP32 boot-gate.** It runs in an ESP32 app's `setup()` (FORK) or as an ESP32 `factory`
   app (GUARDIAN). It can only ever protect **ESP32-family** targets.
