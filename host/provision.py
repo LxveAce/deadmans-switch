@@ -389,7 +389,7 @@ def _find_nvs_gen(nvs_gen_dir=None):
     if os.path.isfile(vendored):
         return ("script", vendored)
 
-    # pip package esp-idf-nvs-partition-gen exposes module esp_idf_nvs_partition_gen
+    # The package name uses hyphens, but Python imports it with underscores.
     for mod_name in ("esp_idf_nvs_partition_gen.nvs_partition_gen",
                      "esp_idf_nvs_partition_gen",
                      "nvs_partition_gen"):
