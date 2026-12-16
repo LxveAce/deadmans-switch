@@ -1,4 +1,4 @@
-// GateInput.h — board-agnostic password/secret entry for the boot-gate. docs/SPEC.md §5, §6.
+// Board-agnostic password/secret entry for the boot-gate. docs/SPEC.md §5, §6.
 //
 // Owner-only, defensive anti-forensic layer. This module is ONLY an input transport: it collects
 // the operator's entered secret (or an explicit host wipe command) and hands it back to BootGate.

@@ -1,4 +1,4 @@
-// GateInput_buttons.cpp — M5StickC button-combo "code" entry.
+// M5StickC button-combo "code" entry.
 //
 // Compiles ONLY under GATE_INPUT_BUTTONS (SPEC §5). Target: M5StickC / Plus / Plus2.
 //

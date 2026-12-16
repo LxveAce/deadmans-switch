@@ -40,7 +40,7 @@ function Die([string]$msg) { Write-Error "error: $msg"; exit 1 }
 $RepoRoot      = Split-Path -Parent $PSScriptRoot
 $PartitionsDir = Join-Path $RepoRoot 'firmware\partitions'
 
-# ---- SAFE_MODE resolution: defaults ON; -NoSafeMode turns it off; -SafeMode forces on ----
+# SAFE_MODE defaults to on. An explicit -SafeMode takes precedence.
 $Safe = $true
 if ($NoSafeMode) { $Safe = $false }
 if ($SafeMode)   { $Safe = $true }   # explicit -SafeMode always wins (safe-by-default)
@@ -50,7 +50,7 @@ if ([string]::IsNullOrWhiteSpace($Out)) {
 }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
-# ---- brick default: T1=0, T2=1 (SPEC §8) ----
+# Tier defaults follow SPEC §8.
 $BrickDefault = if ($Tier -eq 'T2') { 1 } else { 0 }
 
 $Defs = New-Object System.Collections.Generic.List[string]

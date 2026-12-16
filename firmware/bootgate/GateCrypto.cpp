@@ -1,4 +1,4 @@
-// GateCrypto.cpp — password verification via PBKDF2-HMAC-SHA256 (mbedtls). docs/SPEC.md §9.
+// Password verification via PBKDF2-HMAC-SHA256 (mbedtls). docs/SPEC.md §9.
 //
 // Argon2id is infeasible on ESP32 (OWASP 19 MiB minimum > available RAM), so PBKDF2-HMAC-SHA256
 // with a high iteration count is the agreed KDF. Host (host/provision.py) and device MUST use

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# provision.py - Dead Man's Switch host-side provisioner.
-#
 # Owner-only, DEFENSIVE anti-forensic ("duress") tooling for an ESP32 Marauder the operator owns.
 # This script bakes a per-device `guardcfg` NVS partition image plus a blank otadata blob and a
 # flash bundle manifest. See docs/SPEC.md sections 4, 9, and 10 (the canonical contract).
@@ -48,9 +46,7 @@ OTADATA_PART = "otadata"         # SPEC section 10 (subtype ota)
 # NVS namespace-row sentinel used by nvs_partition_gen CSV format.
 _NS_TYPE = "namespace"
 
-# Chip / flash facts the toolchain MUST branch on (SPEC section 2)
 
-# Supported chip families (esptool --chip names).
 # esp32c5 is host-provisionable here (HARDWARE.md section 8 documents `--chip esp32c5`); its 2nd-stage
 # bootloader sits at the third offset 0x2000 (see _BOOTLOADER_AT_2000). Note: the Arduino *firmware*
 # build (scripts/build.*) does not yet target C5 — its Marauder port is still upstream WIP — so a C5
@@ -101,10 +97,9 @@ def _strapping_pins_for_chip(chip):
     return _STRAPPING_PINS.get(chip, _STRAPPING_PINS["esp32"])
 
 
-# Errors
 
 class ProvisionError(Exception):
-    """User-facing, actionable provisioning error (printed without a traceback)."""
+    """Show this error without a traceback."""
 
 
 # Partition-table parsing (offsets are READ here, never hardcoded -- SPEC section 2 / section 10)
@@ -143,9 +138,7 @@ def parse_partitions_csv(path):
         raise ProvisionError("partitions CSV not found: %s" % path)
 
     parts = {}
-    # ESP-IDF partition tables allow auto offsets: each unspecified offset follows the previous
-    # entry's end, aligned (apps to 0x10000, data to 0x1000). We resolve them so a table that
-    # omits explicit offsets still yields concrete numbers for guardcfg/otadata.
+    # ESP-IDF allows blank offsets. Alignment differs for apps and data.
     cursor = 0x9000  # conventional start after the partition table at 0x8000 (0x1000 long)
     with open(path, "r", encoding="utf-8", newline="") as fh:
         for raw in fh:
@@ -153,7 +146,7 @@ def parse_partitions_csv(path):
             if not line:
                 continue
             cols = [c.strip() for c in line.split(",")]
-            # tolerate trailing empty column from the canonical SPEC CSV (lines end with a comma)
+            # The reference CSV has a trailing comma.
             while cols and cols[-1] == "":
                 cols.pop()
             if len(cols) < 3:
@@ -165,7 +158,6 @@ def parse_partitions_csv(path):
             size = _parse_size_token(cols[4]) if len(cols) > 4 else None
 
             if offset is None:
-                # auto offset: align cursor (apps 64K, data 4K) then place here
                 align = 0x10000 if ptype == "app" else 0x1000
                 if cursor % align:
                     cursor += align - (cursor % align)
@@ -201,7 +193,7 @@ def require_partition(parts, name):
 # Password hashing (PBKDF2-HMAC-SHA256, stdlib). Plaintext is zeroized after use.
 
 def _zeroize(buf):
-    """Best-effort in-place zeroization of a mutable bytearray (no-op on an immutable / None buf)."""
+    """Clear mutable buffers in place when possible. Ignore None and immutable values."""
     try:
         for i in range(len(buf)):
             buf[i] = 0
@@ -211,7 +203,7 @@ def _zeroize(buf):
 
 @contextmanager
 def _zeroized(buf):
-    """Context manager that zeroizes a mutable bytearray on exit (best effort)."""
+    """Try to clear the bytearray even if the caller raises an exception."""
     try:
         yield buf
     finally:
@@ -231,18 +223,15 @@ def read_password_securely(confirm=True):
     if confirm:
         pw2 = getpass.getpass("Confirm password: ")
         if pw1 != pw2:
-            # do not leak which differed; just fail
+            # Never reveal which input differed.
             del pw1
             del pw2
             raise ProvisionError("passwords did not match")
-        # overwrite the str copy reference (Python strs are immutable; best effort)
+        # Clearing the reference cannot erase an immutable Python string.
         pw2 = None
     buf = bytearray(pw1.encode("utf-8"))
     pw1 = None
-    # validate_password rejects >63 bytes / leading-ws / `unlock ` BEFORE we proceed (clear error).
-    # On a rejection it raises before returning, so the caller never gets `buf` back to zeroize —
-    # scrub the plaintext here on that path so a rejected password can't linger in memory (the same
-    # zeroize-on-error guarantee build_bundle already makes).
+    # If validation fails, the caller never receives the buffer to clear.
     try:
         validate_password(buf)
     except BaseException:
@@ -453,11 +442,9 @@ def generate_nvs_bin(csv_path, out_bin, size_bytes, nvs_gen_dir=None):
             )
         return
 
-    # kind == "module": call the package's generate entry point in-process.
     mod = target
     if hasattr(mod, "nvs_part_gen") and hasattr(mod.nvs_part_gen, "generate"):
         mod = mod.nvs_part_gen
-    # The IDF package exposes `generate(args)` taking an argparse-like namespace; build it.
     gen = getattr(mod, "generate", None)
     if gen is None:
         # fall back to invoking it as a module via subprocess (still no password in argv)
@@ -477,20 +464,15 @@ def generate_nvs_bin(csv_path, out_bin, size_bytes, nvs_gen_dir=None):
         version=2,
         outdir=os.path.dirname(os.path.abspath(out_bin)) or ".",
     )
-    # Some versions print to stdout; swallow it to keep our console clean (no password is present).
+    # Some generator versions print to stdout. Keep that output out of the host report.
     buf = io.StringIO()
     old = sys.stdout
     try:
         sys.stdout = buf
         gen(ns)
     except (Exception, SystemExit):  # broad fall-through to the stable CLI path (see comment)
-        # The in-process entry point varies wildly across nvs_partition_gen releases: signature
-        # mismatch (TypeError), missing attributes on the Namespace it expects (AttributeError),
-        # and assorted internal failures -- notably SystemExit (some releases sys.exit() inside
-        # generate()), which is a BaseException, so it must be named explicitly here or it would
-        # escape uncaught. argparse quirks and version-specific exceptions too. Any of these is a
-        # cue to FALL THROUGH to the well-defined CLI
-        # ('-m ... generate') path, which every release supports. The password is never in argv.
+        # The module API varies across releases. Some call sys.exit(), which
+        # Exception alone misses. The CLI fallback keeps the password off argv.
         sys.stdout = old
         cmd = [sys.executable, "-m", mod.__name__, "generate", csv_path, out_bin, size_hex]
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -503,7 +485,6 @@ def generate_nvs_bin(csv_path, out_bin, size_bytes, nvs_gen_dir=None):
         sys.stdout = old
 
 
-# otadata blank blob
 
 def write_otadata_blank(out_path, size_bytes):
     """Write `size_bytes` of OTADATA_FILL_BYTE (0xFF). SPEC section 10."""
@@ -580,7 +561,6 @@ def build_manifest_files(args, parts, guardcfg, otadata):
     files = []
     warnings = []
 
-    # chip/fixed-offset build artifacts (bootloader, partitions, app(s))
     build_artifacts = [
         ("bootloader.bin", bl_off, None),
         ("partitions.bin", PARTITIONS_OFFSET, None),
@@ -598,7 +578,6 @@ def build_manifest_files(args, parts, guardcfg, otadata):
         # FORK: a single forked-Marauder app at the fixed app offset (0x10000).
         build_artifacts.append(("app.bin", APP_OFFSET, None))
 
-    # the single otadata seed (variant-selected, written at the otadata offset)
     if args.variant == "guardian":
         # GUARDIAN: blank otadata (all 0xFF) forces first boot into factory/Guardian. This file is
         # minted by provision.py itself (write_otadata_blank), so it always exists in the bundle.
@@ -773,7 +752,6 @@ def validate_args(args):
             "0 would arm a wipe with zero failed attempts)"
         )
     if args.kdf_iter < 2000:
-        # not fatal, but warn loudly to stderr (no password involved)
         sys.stderr.write(
             "WARNING: --kdf-iter %d is very low. On a classic ESP32 ~10000 iters is about 1 s verify "
             "(150000 measured ~16.7 s, too slow). With the 2-attempt wipe, online brute-force is moot; "

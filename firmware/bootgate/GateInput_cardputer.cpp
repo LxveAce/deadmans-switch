@@ -1,4 +1,4 @@
-// GateInput_cardputer.cpp — M5Cardputer native QWERTY passphrase entry.
+// M5Cardputer native QWERTY passphrase entry.
 //
 // Compiles ONLY under GATE_INPUT_CARDPUTER (SPEC §5). Target: M5Cardputer (StampS3 / ESP32-S3).
 // This is the STRONGEST standalone gate: a real, arbitrary-length alphanumeric passphrase typed on

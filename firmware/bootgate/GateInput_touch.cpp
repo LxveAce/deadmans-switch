@@ -1,4 +1,4 @@
-// GateInput_touch.cpp — on-screen PIN/passphrase entry for touchscreen Marauder boards.
+// On-screen PIN/passphrase entry for touchscreen Marauder boards.
 //
 // Compiles ONLY under GATE_INPUT_TOUCH (SPEC §5). Target boards: CYD 2.4-3.5", Marauder v6/v7/v8 —
 // all define HAS_TOUCH (RESEARCH-DIGEST: confirmed against configs.h; the per-board flag list there

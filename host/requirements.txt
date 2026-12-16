@@ -1,16 +1,12 @@
-# host/requirements.txt -- Dead Man's Switch host provisioner dependencies.
-#
 # provision.py itself uses only the Python 3.9+ standard library for everything security-relevant
 # (getpass, os.urandom, hashlib.pbkdf2_hmac, csv, json, argparse). argon2 is NOT used: OWASP's
 # Argon2id 19 MiB minimum is impossible on ESP32 RAM, so the device uses PBKDF2-HMAC-SHA256 and the
 # host must match it -- see docs/SPEC.md section 9.
 #
-# Supply chain (SPEC section 14): the flash host is part of the TRUSTED computing base AT FLASH TIME
-# -- it types/hashes the password and writes firmware before any on-device control exists. To shrink
-# that window these tools are PINNED toward exact, known-good versions rather than floating ranges.
-# NEXT HARDENING STEP: add wheel hashes (`pip install --require-hashes`) and pin firmware bundles by
-# signed tag / out-of-band digest. A sha256 co-located in bundle.json guards corruption/accident, not
-# a determined attacker -- real integrity needs an out-of-band/signed manifest (see THREAT-MODEL.md).
+# The host handles passwords before any device checks run. Keep these tools
+# pinned and retest upgrades (SPEC §14). Wheel hashes and signed or separate
+# firmware digests are still needed. An attacker who replaces the bundle can
+# replace a checksum stored beside it. See THREAT-MODEL.md.
 
 # The ONE external dependency is the NVS partition image generator. It is NOT bundled with esptool
 # (confirmed), so install it here. provision.py guards the call: if it is missing, it prints an

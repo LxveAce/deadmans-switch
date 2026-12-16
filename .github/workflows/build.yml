@@ -26,7 +26,6 @@ permissions:
   contents: read
 
 env:
-  # Pin the ESP32 Arduino core; bump deliberately.
   ESP32_CORE_VERSION: "3.0.7"
 
 jobs:
@@ -37,7 +36,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # FORK (default variant) across the board classes
           - board: esp32
             fqbn:  esp32:esp32:esp32
             variant: fork
@@ -58,7 +56,6 @@ jobs:
             variant: fork
             tier: T1
             input: serial
-          # GUARDIAN (16 MB)
           - board: esp32s3
             fqbn:  esp32:esp32:esp32s3
             variant: guardian
@@ -69,9 +66,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Use the official action: installs arduino-cli and puts it on PATH for every later step
-      # (the previous hand-rolled `curl | sh` + `echo $PWD/bin >> $GITHUB_PATH` was unreliable —
-      # the binary was not found by the next step).
+      # The official action keeps arduino-cli on PATH in later steps.
       - name: Set up arduino-cli
         uses: arduino/setup-arduino-cli@v2
 
@@ -107,13 +102,9 @@ jobs:
           done
 
       - name: Build SAFE_MODE bundle (best-effort)
-        # KNOWN-WIP (does not block CI; shows as a yellow warning). The standalone arduino-cli firmware
-        # build currently fails at LINK under arduino-esp32 3.0.7 in CI: the esp32 core + IDF libraries
-        # (delay / Print / esp_restart / nvs_* / mbedtls_*) are not pulled into the final link, which is
-        # independent of the (complete, verified) bootgate sources and reproduces for BOTH the in-repo
-        # GUARDIAN sketch and the upstream-Marauder FORK. Resolving it needs a Linux host with the ESP32
-        # toolchain to reproduce. The boot-gate firmware is delivered + exercised via cyber-controller
-        # (which bundles this submodule), so this leg is best-effort. Full diagnosis: docs/CI-STATUS.md.
+        # Both firmware variants fail to link the ESP32 core and IDF archives
+        # with arduino-esp32 3.0.7. Cyber Controller tests and distributes the
+        # firmware separately. See docs/CI-STATUS.md for the Linux build failure.
         continue-on-error: true
         shell: bash
         run: |
@@ -132,9 +123,7 @@ jobs:
             --out "build/${{ matrix.board }}_${{ matrix.variant }}_${{ matrix.tier }}"
 
       - name: Verify bundle is complete
-        # Best-effort like the build above: the WIP firmware build produces no bins in CI today (link
-        # stage, see docs/CI-STATUS.md), so a missing bundle is EXPECTED and must not turn the whole
-        # workflow RED. The boot-gate firmware is delivered + exercised via cyber-controller.
+        # The nonblocking link failure can leave this job without a bundle.
         continue-on-error: true
         shell: bash
         run: |
@@ -150,10 +139,8 @@ jobs:
           test "$missing" -eq 0
 
       - name: Enforce SAFE_MODE (blocking)
-        # Real implementation of the "never ship a non-SAFE_MODE artifact" invariant. build.sh writes
-        # BUILD-FLAGS.txt with the ACTUAL compiled mode. This step is deliberately NOT continue-on-error,
-        # but it can only FAIL when a bundle was actually produced AND is not SAFE — so it stays green in
-        # the WIP no-bundle state while hard-blocking a live-brick artifact the moment one is emitted.
+        # A missing bundle is expected after a link failure. If a bundle exists,
+        # its BUILD-FLAGS.txt must confirm SAFE_MODE or this job must fail.
         shell: bash
         run: |
           set -euo pipefail

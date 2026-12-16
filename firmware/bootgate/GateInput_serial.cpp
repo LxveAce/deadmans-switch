@@ -1,4 +1,4 @@
-// GateInput_serial.cpp — headless / host-assisted password entry over USB serial. DEFAULT adapter.
+// Headless / host-assisted password entry over USB serial. DEFAULT adapter.
 //
 // Compiles ONLY under GATE_INPUT_SERIAL (SPEC §5). On headless Marauder targets (Flipper dev board,
 // MultiBoard S3, Dev Board Pro, Lonely Binary, GENERIC_ESP32, C5) there is no screen and no usable

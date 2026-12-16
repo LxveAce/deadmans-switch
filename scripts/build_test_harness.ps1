@@ -1,5 +1,4 @@
-# Assemble + build the SAFE_MODE gate test harness (docs/HARDWARE-TEST.md).
-# Copies the canonical firmware/bootgate sources into firmware/test_harness/src, then runs PlatformIO.
+# The SAFE_MODE bench uses the same bootgate sources as the firmware. See docs/HARDWARE-TEST.md.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $bg   = Join-Path $root "firmware\bootgate"

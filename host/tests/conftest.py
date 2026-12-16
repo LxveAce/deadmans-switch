@@ -1,5 +1,4 @@
-# conftest.py -- put host/ on sys.path so `import provision` works when pytest is run from the
-# repo root or from host/. Stdlib-only; no board, no NVS generator, no network.
+# Tests run from either the repository root or host/ without a package install.
 import os
 import sys
 

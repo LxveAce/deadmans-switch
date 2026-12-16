@@ -150,7 +150,6 @@ if [[ "$BACKEND" == "pio" ]]; then
   export SUICIDE_PARTITIONS="$PART_CSV"
   echo "[pio] SUICIDE_BUILD_FLAGS=$SUICIDE_BUILD_FLAGS"
   pio run -e "$BOARD"
-  # collect artifacts (paths per the platformio build dir layout)
   PIO_DIR=".pio/build/${BOARD}"
   for f in firmware.bin partitions.bin bootloader.bin; do
     [[ -f "${PIO_DIR}/${f}" ]] && cp "${PIO_DIR}/${f}" "$OUT/"
@@ -191,7 +190,6 @@ if [[ "$VARIANT" == "guardian" ]]; then
   SKETCH_DIR="$_sketch_stage"
 fi
 
-# arduino-cli takes a single --build-property gcc flags string; join our -D defines.
 EXTRA_FLAGS="${DEFS[*]}"
 
 # Register our custom partition table under the name the ESP32 core expects. arduino-esp32 resolves
@@ -221,8 +219,7 @@ arduino-cli compile \
   "${BUILD_PROPS[@]}" \
   "$SKETCH_DIR"
 
-# Normalize the bundle: arduino-cli exports <sketch>.ino.bin / .bootloader.bin / .partitions.bin.
-# Rename to the canonical bundle names the flasher (flasher-integration/PLAN.md) expects.
+# The flasher expects the same filenames from both backends (flasher-integration/PLAN.md).
 shopt -s nullglob
 for src in "$OUT"/*.ino.bin;            do cp "$src" "$OUT/app.bin"; done
 for src in "$OUT"/*.ino.bootloader.bin; do cp "$src" "$OUT/bootloader.bin"; done

@@ -16,21 +16,15 @@ PARTS_DIR = os.path.join(REPO_ROOT, "firmware", "partitions")
 
 
 def _make_args(**overrides):
-    """Build a fully-populated args namespace via the real parser, then apply overrides.
-
-    --partitions is required by the parser; callers that don't exercise it pass a dummy path.
-    Overrides use the dest name (e.g. arm_level=1); the value is stringified onto argv so argparse
-    type/choice validation runs exactly as in production.
-    """
+    """Use the production parser so overrides still go through type and choice checks.
+    The parser requires a partition path even in tests that never open it."""
     argv = ["--partitions", overrides.pop("partitions", "dummy.csv")]
     for key, val in overrides.items():
         argv.extend(["--" + key.replace("_", "-"), str(val)])
     return provision.build_arg_parser().parse_args(argv)
 
 
-# Canonical schema constants MUST match firmware GateConfig.h / docs/SPEC.md sec 4 (host<->device
-# parity). A silent drift here would make correct passwords fail on-device, so pin them.
-
+# A schema mismatch with GateConfig.h can make correct passwords fail on the board.
 def test_canonical_schema_constants():
     assert provision.NVS_NAMESPACE == "sgate"
     assert provision.CFG_VERSION == 1
@@ -215,7 +209,6 @@ def test_validate_password_rejects(pw):
 
 
 def test_validate_args_defaults_ok():
-    # Defaults are the fail-safe pair (arm_level=1 + pulldown) and a sane kdf_iter -> must not raise.
     provision.validate_args(_make_args())
 
 
@@ -362,13 +355,8 @@ def test_manifest_bootloader_offset_by_chip(tmp_path):
     assert by_name["bootloader.bin"]["offset"] == 0x0
 
 
-# Password-bytearray zeroization on EVERY build_bundle exit (SPEC §10) + the nvs-gen SystemExit
-# fall-through.
-
 def test_build_bundle_zeroizes_password_on_error_path(tmp_path):
-    """A raise BEFORE the hashing step (here: a missing partitions CSV) must still scrub the
-    plaintext bytearray. Before the fix the only scrub was inside build_bundle's post-hash block,
-    so any earlier error left the plaintext lingering in the freed bytearray heap allocation."""
+    """A missing CSV fails before hashing. The password buffer must still be cleared."""
     args = _make_args(partitions=str(tmp_path / "does-not-exist.csv"), out=str(tmp_path / "out"))
     secret = b"correcthorsebattery"
     pw = bytearray(secret)
@@ -378,10 +366,7 @@ def test_build_bundle_zeroizes_password_on_error_path(tmp_path):
 
 
 def test_read_password_zeroizes_on_validation_failure(monkeypatch):
-    """read_password_securely builds the plaintext bytearray, then validate_password can raise
-    (>63 bytes / leading-ws / `unlock `) BEFORE it returns buf to the caller. On that path the
-    caller never receives buf to scrub, so read_password_securely must zeroize it itself — else the
-    plaintext of a rejected password lingers in the freed heap allocation."""
+    """On validation failure the caller never receives the password buffer to clear."""
     import getpass
 
     toolong = "a" * (provision.SUICIDE_PW_MAX_BYTES + 1)   # 64 bytes -> validate_password rejects
@@ -412,9 +397,7 @@ def test_zeroize_helper_scrubs_and_tolerates_immutable():
 
 
 def test_generate_nvs_bin_falls_through_on_systemexit(monkeypatch, tmp_path):
-    """The in-process nvs_partition_gen entry can sys.exit() on an internal failure; the documented
-    fallback to the CLI subprocess must still run. Before the fix `except Exception` let SystemExit
-    (a BaseException) escape uncaught, so the resilient fallback never fired."""
+    """Some generator versions call sys.exit(). The CLI fallback must still run."""
     import types
 
     fake = types.ModuleType("fake_nvs_gen")

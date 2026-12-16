@@ -1,9 +1,7 @@
 name: host-tests
 
-# Gate the pure-Python host provisioner tests on every push / PR so a provision.py regression can't
-# merge silently. The suite is stdlib-only and stubs the NVS generator (see host/tests/conftest.py),
-# so it needs no board, no esp-idf, and no network — just pytest. The firmware build is separate
-# (build.yml); this guards the host side, which had no automated gate before.
+# The provisioner tests stub the NVS generator. They need pytest but no
+# board, network or ESP-IDF. Firmware builds run separately in build.yml.
 on:
   push:
   pull_request:

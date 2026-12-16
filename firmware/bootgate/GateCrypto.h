@@ -1,4 +1,4 @@
-// GateCrypto.h — password verification. docs/SPEC.md §9.
+// Password verification. docs/SPEC.md §9.
 //
 // PBKDF2-HMAC-SHA256 via mbedtls (bundled with Arduino-ESP32). Argon2id is infeasible on ESP32
 // (OWASP 19 MiB minimum > available RAM). Host (host/provision.py) and device MUST use identical

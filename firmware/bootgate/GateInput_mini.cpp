@@ -1,4 +1,4 @@
-// GateInput_mini.cpp — Marauder Mini 5-way joystick passphrase entry.
+// Marauder Mini 5-way joystick passphrase entry.
 //
 // Compiles ONLY under GATE_INPUT_MINI_KB (SPEC §5). Target: Marauder Mini (also V7, Mini_V3, Rev
 // Feather, Cardputer/ADV, M5StickC define HAS_MINI_KB — RESEARCH-DIGEST confirmed against configs.h).
