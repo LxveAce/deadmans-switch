@@ -2,20 +2,19 @@
 
 _Last updated: 2026-06-27._
 
-## Summary
+## Why a green run can have no firmware
 
-The standalone `arduino-cli` firmware build (`.github/workflows/build.yml` → `scripts/build.sh`) is
-**best-effort** and currently does not produce binaries in CI. It is marked `continue-on-error: true`
-so it does not block the repo, and shows as a yellow warning. **The firmware sources are complete.**
-This is an `arduino-esp32` 3.x / `arduino-cli` link-configuration issue, not missing or incomplete code.
+The standalone `arduino-cli` build in `.github/workflows/build.yml` calls `scripts/build.sh`.
+The firmware sources are complete and compile, but the link fails with arduino-esp32 3.x.
+CI produces no standalone binaries. With `continue-on-error: true`, the job shows a yellow
+warning and doesn't block other work.
 
-The boot-gate firmware is delivered + exercised through **cyber-controller** (which bundles this repo as
-a submodule), so end users are unaffected by the standalone-build status.
+Cyber Controller bundles this repository as a submodule. It still tests and delivers the
+boot-gate firmware to users.
 
-## What was fixed (real bugs, kept)
+## Earlier build failures
 
-These three plumbing bugs were genuine and are fixed in `scripts/build.sh` / `build.yml`; each advanced
-the build to the next stage:
+Changes to `scripts/build.sh` and `build.yml` fixed three errors before the link stage.
 
 1. **Custom partition table not registered.** The build set `build.partitions=suicide` (and a
    non-existent `build.custom_partitions` property) but never placed `suicide.csv` where the core looks

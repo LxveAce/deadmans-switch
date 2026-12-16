@@ -387,7 +387,6 @@ def _find_nvs_gen(nvs_gen_dir=None):
         ("script", "/abs/path/nvs_partition_gen.py")  -- a vendored standalone script
     Raises ProvisionError with an actionable message if nothing is available.
     """
-    # 1) explicit vendored directory
     if nvs_gen_dir:
         cand = os.path.join(nvs_gen_dir, "nvs_partition_gen.py")
         if os.path.isfile(cand):
@@ -396,13 +395,12 @@ def _find_nvs_gen(nvs_gen_dir=None):
             "--nvs-gen-dir %r does not contain nvs_partition_gen.py" % nvs_gen_dir
         )
 
-    # 2) repo-local vendored copy: host/vendor/nvs_partition_gen.py
     here = os.path.dirname(os.path.abspath(__file__))
     vendored = os.path.join(here, "vendor", "nvs_partition_gen.py")
     if os.path.isfile(vendored):
         return ("script", vendored)
 
-    # 3) pip package esp-idf-nvs-partition-gen exposes module esp_idf_nvs_partition_gen
+    # pip package esp-idf-nvs-partition-gen exposes module esp_idf_nvs_partition_gen
     for mod_name in ("esp_idf_nvs_partition_gen.nvs_partition_gen",
                      "esp_idf_nvs_partition_gen",
                      "nvs_partition_gen"):
@@ -816,7 +814,6 @@ def validate_args(args):
         )
 
 
-# Main
 
 def build_bundle(args, pw_buf):
     """Public provisioning entry point. Guarantees the plaintext `pw_buf` is zeroized on EVERY exit
@@ -844,7 +841,7 @@ def _build_bundle_impl(args, pw_buf):
     validate_args(args)
     validate_password(pw_buf)  # parity guard: reject >63 bytes / leading-ws / `unlock ` (all callers)
 
-    # 1) Read offsets/sizes from the partition table (never hardcoded -- SPEC section 2/10).
+    # Partition offsets vary by board (SPEC sections 2 and 10).
     parts = parse_partitions_csv(args.partitions)
     guardcfg = require_partition(parts, GUARDCFG_PART)
     otadata = require_partition(parts, OTADATA_PART)
@@ -860,12 +857,12 @@ def _build_bundle_impl(args, pw_buf):
     otadata_bin = os.path.join(out_dir, "otadata_blank.bin")
     manifest_path = os.path.join(out_dir, "bundle.json")
 
-    # 2) Hash the password, then ZEROIZE the plaintext immediately. Only salt + pwhash survive.
+    # Clear plaintext as soon as the hash is ready.
     salt = os.urandom(SALT_LEN)
     with _zeroized(pw_buf):
         pwhash = derive_pwhash(pw_buf, salt, args.kdf_iter, KDF_DKLEN)
 
-    # 3) Build the NVS CSV (only salt/hash/params + config -- no plaintext) and the image.
+    # Keep plaintext out of the temporary CSV and image.
     tmp_dir = tempfile.mkdtemp(prefix="sgate_nvs_")
     try:
         nvs_csv = os.path.join(tmp_dir, "nvs_config.csv")
@@ -875,12 +872,11 @@ def _build_bundle_impl(args, pw_buf):
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    # 4) The otadata seed (SPEC section 10): GUARDIAN mints otadata_blank.bin (0xFF); FORK uses the
+    # The otadata seed (SPEC section 10): GUARDIAN mints otadata_blank.bin (0xFF); FORK uses the
     #    build's boot_app0.bin (referenced by the manifest, not minted here).
     if args.variant == "guardian":
         write_otadata_blank(otadata_bin, otadata["size"])
 
-    # 5) Bundle manifest: the COMPLETE flash list (SPEC section 10).
     files, file_warnings = build_manifest_files(args, parts, guardcfg, otadata)
     manifest = {
         "schema": "suicide-marauder/bundle@1",
@@ -909,8 +905,8 @@ def main(argv=None):
     try:
         validate_args(args)
 
-        # Read the password (getpass — never on argv), then build the bundle (hash + bake guardcfg +
-        # otadata + manifest). build_bundle() consumes + ZEROIZES the password buffer.
+        # getpass keeps passwords off the command line.
+        # build_bundle() clears the password buffer.
         pw_buf = read_password_securely(confirm=not args.no_confirm)
         out_dir, manifest, file_warnings = build_bundle(args, pw_buf)
         del pw_buf
@@ -918,7 +914,7 @@ def main(argv=None):
             sys.stderr.write("WARNING: %s\n" % w)
         files = manifest["files"]
 
-        # Report. NOTE: salt/hash are device-safe (no plaintext); never print the password.
+        # The salt and hash are safe to report. Never print the password.
         print("Provisioned bundle written to: %s" % out_dir)
         print("  variant=%s chip=%s (bootloader @ %s)"
               % (args.variant, args.chip, manifest["bootloader_offset"]))

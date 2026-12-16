@@ -36,7 +36,7 @@ Both require **hardware validation** and are **not implemented here yet**. Until
 deployment **prefer the FORK model** (the gate is compiled *into* the target firmware, so it runs at
 every boot with no `otadata` hand-off and no skip window). The standalone GUARDIAN sketch is a
 firmware-agnostic **proof-of-concept of the hand-off**, not a per-boot-hardened deployment.
-*(Red-team loop-2 finding, 2026-07-09 — tracked for a hardware-validated fix.)*
+*Reported 2026-07-09. A fix still needs hardware validation.*
 
 ## Build
 The bootgate sources are not duplicated here — stage them next to the sketch (same pattern as

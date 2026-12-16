@@ -53,7 +53,6 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 # ---- brick default: T1=0, T2=1 (SPEC §8) ----
 $BrickDefault = if ($Tier -eq 'T2') { 1 } else { 0 }
 
-# ---- assemble -D defines ----
 $Defs = New-Object System.Collections.Generic.List[string]
 if ($Variant -eq 'fork') { $Defs.Add('-DSUICIDE_FORK') } else { $Defs.Add('-DSUICIDE_GUARDIAN') }
 if ($Tier -eq 'T2')      { $Defs.Add('-DSUICIDE_TIER_T2') }
@@ -78,7 +77,6 @@ switch ($InputMethod) {
   'buttons'   { $Defs.Add('-DGATE_INPUT_BUTTONS') }
 }
 
-# ---- partition CSV selection ----
 if ($Variant -eq 'guardian') {
   $PartCsv = Join-Path $PartitionsDir 'suicide_guardian_16MB.csv'
 } elseif ($Board -in @('esp32','esp32s2','esp32c3')) {
@@ -90,7 +88,6 @@ if (-not (Test-Path $PartCsv)) {
   Die "partition CSV not found: $PartCsv (the partitions/*.csv are filled by another scaffold task)"
 }
 
-# ---- FQBN default ----
 if ([string]::IsNullOrWhiteSpace($Fqbn)) {
   $Fqbn = switch ($Board) {
     'esp32'   { 'esp32:esp32:esp32' }
@@ -117,7 +114,6 @@ Write-Host "   defines   : $DefsStr"
 Write-Host "   out       : $Out"
 Write-Host "=============================================================="
 
-# ---- backend: pio ----
 if ($Backend -eq 'pio') {
   if (-not (Get-Command pio -ErrorAction SilentlyContinue)) { Die 'pio not found on PATH (pip install platformio)' }
   $env:SUICIDE_BUILD_FLAGS = $DefsStr
@@ -134,7 +130,6 @@ if ($Backend -eq 'pio') {
   exit 0
 }
 
-# ---- backend: arduino-cli ----
 if (-not (Get-Command arduino-cli -ErrorAction SilentlyContinue)) { Die 'arduino-cli not found on PATH' }
 if ($Variant -eq 'fork' -and [string]::IsNullOrWhiteSpace($Sketch)) {
   Die 'FORK build needs the ESP32Marauder sketch path: -Sketch <dir> or env MARAUDER_SKETCH (with firmware/bootgate hooked in per firmware/integration/INTEGRATION.md)'
@@ -169,7 +164,7 @@ Write-Host "[arduino-cli] compiling $SketchDir ..."
 arduino-cli compile --fqbn $Fqbn --export-binaries --output-dir $Out @BuildProps $SketchDir
 if ($LASTEXITCODE -ne 0) { Die "arduino-cli compile failed ($LASTEXITCODE)" }
 
-# ---- normalize the bundle to canonical names the flasher expects ----
+# The flasher expects the same filenames from both build backends.
 Get-ChildItem -Path $Out -Filter '*.ino.bin'            | ForEach-Object { Copy-Item $_.FullName (Join-Path $Out 'app.bin') -Force }
 Get-ChildItem -Path $Out -Filter '*.ino.bootloader.bin' | ForEach-Object { Copy-Item $_.FullName (Join-Path $Out 'bootloader.bin') -Force }
 Get-ChildItem -Path $Out -Filter '*.ino.partitions.bin' | ForEach-Object { Copy-Item $_.FullName (Join-Path $Out 'partitions.bin') -Force }

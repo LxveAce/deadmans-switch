@@ -42,7 +42,7 @@
 #include "ArmingSwitch.h"
 #include "GateCrypto.h"
 #include "SelfDestruct.h"
-#include "GateInput.h"   // suicide::Input — owned by fw-input, selected by one GATE_INPUT_* flag
+#include "GateInput.h"   // One GATE_INPUT_* flag selects suicide::Input.
 
 #include <Arduino.h>
 #include <string.h>

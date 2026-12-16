@@ -896,7 +896,7 @@ void SelfDestruct::panicIndicate(TriggerReason reason) {
 //   1. wipeSD  -> 2. wipeInternal (guardcfg LAST)  -> 3. brickBootChain (if cfg.brick).
 //   4. clear the tombstone ONLY if every step verifiably succeeded.
 //
-// Red-team robustness (SPEC §8):
+// Failure handling (SPEC §8):
 //   (a) the tombstone is committed first (resume on power loss);
 //   (b) panicIndicate() runs AFTER the destructive work — do NOT telegraph to an attacker before
 //       erasing (the LED blink / serial banner is the LAST thing, not the first);
@@ -920,7 +920,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
   ESP_LOGW(TAG, "[SAFE] scratch partition present — proceeding with LOG-ONLY simulation");
 #endif
 
-  // Stage 0 (red-team (a)): set the WIPE-IN-PROGRESS tombstone and COMMIT it to NVS BEFORE touching
+  // Stage 0: set the WIPE-IN-PROGRESS tombstone and COMMIT it to NVS BEFORE touching
   // anything. If power is lost mid-erase, GateConfig::load() sees sgate_rt.wipe_armed=1 on the next
   // boot and BootGate::run() RE-TRIGGERS this sequence to finish. Under SUICIDE_SAFE_MODE this is a
   // log-only no-op (no real NVS write — a dry run must never arm a real resume). We deliberately do
@@ -932,7 +932,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
                   "auto-resume-on-interrupt may be unavailable");
   }
 
-  // RESUME detection (red-team ANGLE 4): BootGate increments resume_count BEFORE re-triggering an
+  // Resume detection: BootGate increments resume_count BEFORE re-triggering an
   // interrupted wipe, so resume_count > 0 here means this is a destructive RESUME. A resume must
   // CONVERGE within the bounded resume budget (MAX_WIPE_RESUMES), so it (a) forces erase-only internal
   // scrub (g_resume_fast, read by wipeInternal — a single NOR erase is forensically sufficient) and
@@ -958,7 +958,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
   // Stage 2: internal data partitions, guardcfg LAST. Capture the result.
   ok &= wipeInternal(cfg);
 
-  // Red-team (b): panicIndicate() runs HERE — after the destructive work — so we never telegraph an
+  // panicIndicate() runs HERE — after the destructive work — so we never telegraph an
   // imminent wipe to an attacker before the data is gone. On a brick build the device is already
   // erased by now; on T1 it is data-wiped. (On a real brick with cfg.brick we still signal first,
   // because brickBootChain never returns.)
@@ -986,7 +986,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
   }
 
   if (ok) {
-    // Red-team (a): a wipe verifiably completed — the tombstone must be GONE so a later clean
+    // After a verified wipe, the tombstone must be gone so a later clean
     // reflash is not perpetually re-wiped. In the REAL path wipeInternal already erased the
     // guardcfg partition (which physically holds the sgate_rt tombstone) as its LAST step, so the
     // tombstone is already cleared — re-writing wipe_armed=0 here would RE-CREATE guardcfg and leave
@@ -1004,7 +1004,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
     ESP_LOGW(TAG, "[SAFE] self-destruct simulation complete (brick=%u) — device still alive",
              (unsigned)cfg.brick);
   } else {
-    // Red-team (d): never claim completion when a step failed.
+    // Never claim completion when a step failed.
     ESP_LOGE(TAG, "[SAFE] self-destruct simulation had FAILED step(s) (brick=%u) — tombstone left "
                   "SET; NOT logging complete", (unsigned)cfg.brick);
   }
@@ -1014,7 +1014,7 @@ void SelfDestruct::trigger(const GateConfig& cfg, TriggerReason reason) {
     // and we must not fall through into Marauder with a half-erased filesystem.
     ESP_LOGW(TAG, "self-destruct complete (brick=0); halting");
   } else {
-    // Red-team (d): a step failed. Do NOT log "complete". The tombstone is still SET, so the next
+    // A step failed. Do NOT log "complete". The tombstone is still SET, so the next
     // boot re-triggers and retries. Halt either way — never fall through into Marauder over partly
     // erased data.
     ESP_LOGE(TAG, "self-destruct INCOMPLETE (brick=0); one or more steps failed — tombstone left "

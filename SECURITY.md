@@ -8,8 +8,8 @@ authorized, owner-only defensive use (see [`docs/SAFETY.md`](docs/SAFETY.md) and
 ## Reporting a vulnerability
 
 Email **lxveace@proton.me** with details and reproduction steps. Please do **not** open public
-issues for security-sensitive reports. You will receive an acknowledgement within 72 hours;
-coordinated disclosure is appreciated.
+issues for security-sensitive reports. I'll acknowledge your report within 72 hours.
+Please coordinate disclosure with me.
 
 ## Scope
 
@@ -34,4 +34,4 @@ Security reports are welcome for:
 
 ## Supported versions
 
-The latest `master` is the supported version. Security fixes are applied to `master`.
+I support the latest commit on `master`. That's where security fixes land.

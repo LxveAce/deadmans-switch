@@ -4,29 +4,27 @@ This anti-forensic firmware can permanently destroy data. Review every change fo
 
 ## Before you start
 
-1. **Read the safety docs.** [`docs/SAFETY.md`](docs/SAFETY.md) and
-   [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) are required reading.
-2. **Read the spec.** [`docs/SPEC.md`](docs/SPEC.md) is the single source of truth for names, NVS
-   keys, offsets, build flags, and the state machine. All contributions must be consistent with the
-   spec.
+1. Read [the safety rules](docs/SAFETY.md) and [the threat model](docs/THREAT-MODEL.md).
+2. Check [the spec](docs/SPEC.md) for names, NVS keys, offsets, build flags and the state machine.
+   Every change must follow it.
 3. **Build and test in SAFE MODE.** Never test on hardware without `SUICIDE_SAFE_MODE=1`. See the
    build scripts in `scripts/`.
 
 ## How to contribute
 
 1. Fork the repository and create a feature branch from `master`.
-2. Make your changes. Keep commits focused and descriptive.
-3. Ensure your code builds cleanly with the CI workflow (`.github/workflows/build.yml`).
-4. Open a pull request against `master` with a clear description of what and why.
+2. Keep each commit focused and describe the change.
+3. Check that the code builds with `.github/workflows/build.yml`.
+4. Open a pull request against `master`. Explain what changed and why.
 
-## What we look for
+## What I check
 
-- **Safety first.** Any change that touches the wipe path, gate logic, or provisioning must not
-  weaken the safety invariants documented in `docs/SAFETY.md`.
-- **Spec compliance.** Changes to the interface contract must update `docs/SPEC.md` first.
+- Changes to the wipe path, gate logic or provisioning must preserve every safety rule in
+  [docs/SAFETY.md](docs/SAFETY.md).
+- If the interface changes, update `docs/SPEC.md` first.
 - **Board support.** New board/chip support is welcome. Include the ROM SPI entry points, partition
   layout, and a hardware test log.
-- **Documentation.** If your change affects user-facing behavior, update the relevant docs.
+- Update the docs if users will notice the change.
 
 ## Security issues
 

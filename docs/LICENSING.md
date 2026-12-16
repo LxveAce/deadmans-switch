@@ -8,8 +8,8 @@
 
 This concerns the **FORK** variant (default, SPEC §1), which compiles the gate **into** a fork of
 ESP32Marauder. Forking + modifying upstream source and shipping the resulting firmware creates a
-**derivative work**, so the produced binary inherits the upstream components' license terms. The
-table below is the load-bearing summary; the sections expand each row.
+**derivative work**, so the produced binary inherits the upstream components' license terms. The table
+lists each component. The sections below explain its terms.
 
 | Component | License (verified) | Linking | Obligation if you distribute the binary to third parties |
 |-----------|--------------------|---------|-----------------------------------------------------------|

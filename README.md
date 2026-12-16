@@ -24,15 +24,17 @@ Successor to [Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder), th
 provisioner binaries plus a green release pipeline. The boot-gate firmware is complete and ships through
 [Cyber Controller](https://github.com/LxveAce/cyber-controller).
 
-**Scope:** the firmware is hardware-validated on **classic ESP32 (CYD) only**. S2/S3/C3/C6 validation is
-pending on sacrificial hardware. The standalone firmware-build CI leg is a known-WIP best-effort job. It
-fails at the link stage under arduino-esp32 3.x, so it runs `continue-on-error` and never blocks the repo
-(full diagnosis in [`docs/CI-STATUS.md`](docs/CI-STATUS.md)). It does what's documented, and where it's
-unproven it says so instead of claiming "stable" or "finished".
+So far, only the classic ESP32 (CYD) has passed hardware tests. Tests on sacrificial S2, S3,
+C3 and C6 boards are still pending.
 
-**What's next:** Tails-image host flashing (signature/checksum-verified, removable-target-only) · a
-fail-closed "physical key" access gate · one canonical serial-command contract ([`docs/SPEC.md`](docs/SPEC.md)) ·
-broader board/firmware validation. Full version history → [CHANGELOG.md](CHANGELOG.md).
+The standalone firmware build fails at the link stage with arduino-esp32 3.x.
+That job uses `continue-on-error`, so a green release pipeline doesn't mean the firmware
+built. See [the CI diagnosis](docs/CI-STATUS.md).
+
+I plan to test more boards and firmware, bring the serial commands under
+[one specification](docs/SPEC.md) and add a physical key that fails closed. The planned
+host flasher for Tails images will check signatures and checksums and accept only removable
+targets. See the [changelog](CHANGELOG.md) for past releases.
 <!-- STATUS-ROADMAP:END -->
 
 ---
@@ -165,13 +167,13 @@ The plain-Marauder flash path stays unchanged, and every duress control is behin
 
 ---
 
-## Ecosystem
+## Related projects
 
 | Project | What it is |
 |---|---|
-| **[Cyber Controller](https://github.com/LxveAce/cyber-controller)** | The flagship flash-and-control app. Vendors this repo as a submodule and does the host-side provisioning + one-click flash. Site: [cybercontroller.org](https://cybercontroller.org). |
-| **[Headless Marauder GUI](https://github.com/LxveAce/headless-marauder-gui)** | Standalone Marauder controller + multi-firmware flasher. A sibling project that stays standalone, with no dead-man coupling. |
-| **[Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder)** | The predecessor this project grew out of. Superseded here; kept for lineage. |
+| **[Cyber Controller](https://github.com/LxveAce/cyber-controller)** | This app uses Dead Man's Switch as a submodule for host provisioning and one-click flashing. See [cybercontroller.org](https://cybercontroller.org). |
+| **[Headless Marauder GUI](https://github.com/LxveAce/headless-marauder-gui)** | This standalone Marauder controller flashes several kinds of firmware. It doesn't use Dead Man's Switch. |
+| **[Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder)** | I kept the original project online for reference. Dead Man's Switch replaces it. |
 
 ---
 
@@ -179,7 +181,7 @@ The plain-Marauder flash path stays unchanged, and every duress control is behin
 
 Found a way past the gate, or a way to pull the password? Email **lxveace@proton.me**. Please don't open a public issue for anything security-sensitive. The reporting process, scope (gate bypass, password extraction, incomplete wipe), and what's explicitly out of scope are in [`SECURITY.md`](SECURITY.md).
 
-Design posture in one line: unprovisioned or disarmed boards can never wipe, plaintext passwords are hashed host-side and never stored or transmitted, and the attempt counter fails closed. The threat model is spelled out in [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md).
+Unprovisioned or disarmed boards can never wipe, plaintext passwords are hashed host-side and never stored or transmitted, and the attempt counter fails closed. Read the threat model in [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md).
 
 ---
 
@@ -193,7 +195,9 @@ pip install -r requirements.txt
 pytest
 ```
 
-They cover the provisioner: argv-safety (passwords never on a command line), fail-closed provisioning, and per-chip bootloader-offset resolution. Firmware changes have to keep the [`docs/SPEC.md`](docs/SPEC.md) contract intact; it's the source of truth every layer conforms to. Details in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+The tests check that passwords stay off the command line, provisioning fails closed, and
+the provisioner selects the right bootloader offset for each chip. Keep firmware changes
+consistent with [the shared specification](docs/SPEC.md). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -237,11 +241,18 @@ deadmans-switch/
 
 ## Credits & license
 
-Built on **[ESP32Marauder](https://github.com/justcallmekoko/ESP32Marauder)** by **justcallmekoko**. The display/keyboard/SD drivers and the entire base firmware are theirs. This project is an additive, owner-only defensive layer on top of that work. Nothing upstream is vendored into this repo; the Fork variant is applied against a pinned ESP32Marauder checkout.
+Thanks to **justcallmekoko** for [ESP32Marauder](https://github.com/justcallmekoko/ESP32Marauder).
+The base firmware and the display, keyboard and SD drivers all come from that project. I added
+an owner-only defensive layer. The Fork variant uses a pinned checkout of ESP32Marauder.
+This repository doesn't include a copy of the upstream source.
 
-Originally developed as **[Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder)**, the first ESP32 anti-forensic wipe system with boot password gating, automatic wipe on failed attempts, and a hardware dead-man switch. Dead Man's Switch is the universal successor with expanded board and firmware support.
+I started with **[Suicide Marauder](https://github.com/LxveAce/Suicide-Marauder)**, the first ESP32 anti-forensic wipe system with boot password gating, automatic wipe on failed attempts, and a hardware dead-man switch. Dead Man's Switch supports more boards and firmware.
 
-Released under the **[MIT License](LICENSE)**. ESP32Marauder is MIT; distribution notes for the LGPL components statically linked in (e.g. ESPAsyncWebServer) are tracked in [`docs/LICENSING.md`](docs/LICENSING.md). Read it before redistributing any binaries.
+Dead Man's Switch and ESP32Marauder both use the [MIT License](LICENSE).
+Thanks to me-no-dev for ESPAsyncWebServer (LGPL-3.0) and Espressif for the host's
+NVS partition generator (Apache-2.0). Before you redistribute binaries, read the
+[distribution notes](docs/LICENSING.md) for statically linked LGPL components,
+including ESPAsyncWebServer.
 
 ---
 

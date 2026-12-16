@@ -1,14 +1,6 @@
-# test_provision.py -- host-side unit tests for provision.py.
-#
-# These cover the security- and parity-critical PURE functions of the provisioner: partition-table
-# parsing, the three-way bootloader offset, password validation (the firmware-parity clamps),
-# argument validation (fail-safe arming + fail-closed clamps), the PBKDF2 host<->device parity
-# vector, the NVS row schema, and the "exactly one otadata seed" bundle invariant.
-#
-# Stdlib + pytest only. NO board, NO esp-idf-nvs-partition-gen, NO network -- fully runnable in CI.
-# Source of truth for the contract constants is docs/SPEC.md sec 4 / firmware GateConfig.h; source of
-# truth for the serial/`unlock ` normalization mirrored by validate_password is
-# firmware/bootgate/GateInput_serial.cpp.
+# These tests need only pytest and the standard library. They run offline without
+# a board or the NVS generator. GateConfig.h and docs/SPEC.md §4 define the schema.
+# GateInput_serial.cpp defines how the firmware handles serial passwords.
 
 import hashlib
 import os
@@ -53,8 +45,6 @@ def test_canonical_schema_constants():
     assert provision.OTADATA_PART == "otadata"
 
 
-# _parse_size_token -- hex / decimal / K / M / empty / invalid
-
 @pytest.mark.parametrize("tok,expected", [
     ("0x1F0000", 0x1F0000),
     ("0x3000", 0x3000),
@@ -75,8 +65,6 @@ def test_parse_size_token_invalid_raises():
     with pytest.raises(provision.ProvisionError):
         provision._parse_size_token("not-a-number")
 
-
-# parse_partitions_csv against ALL FOUR shipped tables (explicit-offset path)
 
 # name -> (guardcfg offset, guardcfg size, otadata offset). Verified against the committed CSVs.
 _SHIPPED = {
@@ -122,8 +110,6 @@ def test_parse_missing_file_raises():
         provision.parse_partitions_csv(os.path.join(PARTS_DIR, "does_not_exist.csv"))
 
 
-# parse_partitions_csv auto-offset branch (blank offset column -> cursor + alignment)
-
 def test_parse_auto_offsets(tmp_path):
     csv = tmp_path / "auto.csv"
     csv.write_text(
@@ -142,7 +128,7 @@ def test_parse_auto_offsets(tmp_path):
 
 
 def test_parse_auto_offset_app_alignment(tmp_path):
-    # A misaligned cursor must be rounded UP to the 0x10000 app boundary (exercise the align branch).
+    # Apps require 0x10000 alignment.
     csv = tmp_path / "align.csv"
     csv.write_text(
         "nvs,   data, nvs,   0x9000, 0x5000,\n"
@@ -163,8 +149,6 @@ def test_parse_empty_csv_raises(tmp_path):
         provision.parse_partitions_csv(str(csv))
 
 
-# require_partition error paths
-
 def test_require_partition_missing():
     with pytest.raises(provision.ProvisionError):
         provision.require_partition({}, "guardcfg")
@@ -177,8 +161,6 @@ def test_require_partition_no_size(tmp_path):
     with pytest.raises(provision.ProvisionError):
         provision.require_partition(parts, "guardcfg")
 
-
-# bootloader_offset -- three-way branch (SPEC sec 2)
 
 @pytest.mark.parametrize("chip,expected", [
     ("esp32", 0x1000),
@@ -195,8 +177,6 @@ def test_require_partition_no_size(tmp_path):
 def test_bootloader_offset(chip, expected):
     assert provision.bootloader_offset(chip) == expected
 
-
-# validate_password -- every firmware-parity clamp (GateInput_serial.cpp normalization)
 
 def test_validate_password_ok():
     assert provision.validate_password(b"correct horse battery") is None
@@ -233,8 +213,6 @@ def test_validate_password_rejects(pw):
     with pytest.raises(provision.ProvisionError):
         provision.validate_password(pw)
 
-
-# validate_args -- fail-closed clamps + fail-safe arming pairs (SPEC sec 4.1)
 
 def test_validate_args_defaults_ok():
     # Defaults are the fail-safe pair (arm_level=1 + pulldown) and a sane kdf_iter -> must not raise.
@@ -283,11 +261,8 @@ def test_validate_args_fail_safe_pairs_ok(arm_level, arm_pull):
     provision.validate_args(_make_args(arm_level=arm_level, arm_pull=arm_pull))  # must not raise
 
 
-# derive_pwhash -- PBKDF2-HMAC-SHA256 host<->device parity (GateCrypto.derive)
-
 def test_derive_pwhash_known_vector():
     # Pinned vector: PBKDF2-HMAC-SHA256("password", "saltsaltsaltsalt", 10000, 32).
-    # A change to algo/dklen/iteration handling would break host<->device parity and flip this.
     pw = bytearray(b"password")
     salt = b"saltsaltsaltsalt"
     expected = "fc706db7b67fee9d02cd1bd237507e297aca36c92f46db35516c3ad73293154a"
@@ -317,8 +292,6 @@ def test_derive_pwhash_iter_out_of_range(bad_iter):
         provision.derive_pwhash(bytearray(b"pw"), b"saltsaltsaltsalt", bad_iter, provision.KDF_DKLEN)
 
 
-# build_nvs_rows -- canonical namespace + key/type schema (SPEC sec 4)
-
 def test_build_nvs_rows_schema():
     args = _make_args(kdf_iter=12345)
     salt = bytes(range(provision.SALT_LEN))
@@ -338,8 +311,6 @@ def test_build_nvs_rows_schema():
     assert not any(r[0] == "sgate_rt" for r in rows)
 
 
-# build_manifest_files -- "exactly one otadata seed" invariant (SPEC sec 10), FORK + GUARDIAN
-
 def _manifest_for(csv_name, variant, chip, out_dir):
     path = os.path.join(PARTS_DIR, csv_name)
     args = _make_args(partitions=path, variant=variant, chip=chip, out=str(out_dir))
@@ -353,12 +324,10 @@ def test_manifest_fork_single_otadata_seed(tmp_path):
     (files, warnings), otadata_off = _manifest_for("suicide_4MB.csv", "fork", "esp32", tmp_path)
     by_name = {f["file"]: f for f in files}
 
-    # Exactly ONE image lands on the otadata offset (no collision).
     on_otadata = [f for f in files if f["offset"] == otadata_off]
     assert len(on_otadata) == 1
     assert on_otadata[0]["file"] == "boot_app0.bin"
 
-    # Fork => single app at the fixed 0x10000; classic bootloader at 0x1000; no guardian otadata blob.
     assert by_name["bootloader.bin"]["offset"] == 0x1000
     assert by_name["partitions.bin"]["offset"] == provision.PARTITIONS_OFFSET
     assert by_name["app.bin"]["offset"] == provision.APP_OFFSET
@@ -380,7 +349,6 @@ def test_manifest_guardian_single_otadata_seed(tmp_path):
     assert len(on_otadata) == 1
     assert on_otadata[0]["file"] == "otadata_blank.bin"  # all-0xFF seed -> first boot = factory
 
-    # Guardian => TWO app images: factory Guardian gate + unmodified Marauder in ota_0.
     assert by_name["guardian.bin"]["offset"] == 0x10000
     assert by_name["guardian.bin"]["partition"] == "factory"
     assert by_name["marauder.bin"]["offset"] == 0x110000
@@ -389,7 +357,6 @@ def test_manifest_guardian_single_otadata_seed(tmp_path):
 
 
 def test_manifest_bootloader_offset_by_chip(tmp_path):
-    # The bootloader offset in the manifest tracks the chip (0x0 on s3), proving it is chip-derived.
     (files, _warn), _off = _manifest_for("suicide_8MB.csv", "fork", "esp32s3", tmp_path)
     by_name = {f["file"]: f for f in files}
     assert by_name["bootloader.bin"]["offset"] == 0x0

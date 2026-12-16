@@ -1,9 +1,7 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+This log follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -17,11 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Report the released version in `SM_INFO` — the firmware advertised 1.1.0 while the release was 1.0.0 (PF-8).
+- Fixed `SM_INFO` reporting 1.1.0 for release 1.0.0.
 - Register the suicide partition CSV into the ESP32 core dir and drop the bogus `build.custom_partitions`, matching `build.sh` so `build.ps1` produces the same layout.
 - Reconcile the serial-command contract in the docs with `GateInput_serial.cpp`.
 - Repair the firmware build CI: stage the boot-gate sources into the sketch dir, build GUARDIAN against bootgate as a proper Arduino `--library`, and register the custom partition CSV so the core and all bootgate objects link. The standalone firmware build is marked best-effort and non-blocking (known arduino-esp32 3.x core/IDF link issue, diagnosed in `docs/CI-STATUS.md`).
-- Make `apply_hook.sh` actually integrate the gate; make `build.ps1` runnable on PowerShell 5.1.
+- Fixed gate integration in `apply_hook.sh`. The Windows build script `build.ps1` now runs on PowerShell 5.1.
 
 ### Added
 
@@ -32,9 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Renamed the human-facing name from "Suicide Marauder" to "Dead Man's Switch" across host tooling and firmware strings.
+- Changed the name users see from "Suicide Marauder" to "Dead Man's Switch" across host tooling and firmware strings.
 - Named the release provisioner binary `deadmans-switch-provisioner`.
-- Overhauled the README to the LxveLabs standard (accuracy, contact, structure), surfaced the PCBWay hardware collaboration, and moved to LxveLabs contacts (discord.gg/lxvelabs, Proton emails, lxvelabs.com) plus a GitHub Sponsors link.
+- Reorganized the README and corrected project details to match LxveLabs standards. Added the PCBWay hardware collaboration, LxveLabs contacts (discord.gg/lxvelabs, Proton emails, lxvelabs.com) and a GitHub Sponsors link.
 
 ## [1.0.0] (2026-06-11)
 
@@ -57,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI workflows** — GitHub Actions matrix build producing per-board SAFE_MODE bundles.
 - **Multiple input backends** — serial, touch, button, Cardputer keyboard, and mini joystick gate input drivers.
 - **Partition table templates** — 4 MB, 8 MB, 16 MB, and Guardian 16 MB partition layouts.
-- **Comprehensive documentation** — SPEC.md (canonical contract), SAFETY.md, THREAT-MODEL.md, HARDWARE.md (wiring guides), PROVISIONING.md, ARCHITECTURE.md, RESEARCH-DIGEST.md, SPIKE-PLAN.md, HARDWARE-TEST.md, LICENSING.md.
+- Documentation includes SPEC.md (interface contract), SAFETY.md, THREAT-MODEL.md, HARDWARE.md (wiring guides), PROVISIONING.md, ARCHITECTURE.md, RESEARCH-DIGEST.md, SPIKE-PLAN.md, HARDWARE-TEST.md, LICENSING.md.
 
 [Unreleased]: https://github.com/LxveAce/deadmans-switch/compare/v1.0.1...HEAD
 [1.0.1]: https://github.com/LxveAce/deadmans-switch/releases/tag/v1.0.1
