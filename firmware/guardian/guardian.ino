@@ -6,7 +6,7 @@
 // runs the SAME SelfDestruct forensic obliteration as the Marauder FORK. Serial input so it can be
 // driven headlessly.
 //
-// HARDWARE-VALIDATED 2026-06-10 on a blank classic ESP32 (CH340K): built with arduino-cli (esp32 core
+// Hardware-validated on a blank classic ESP32 (CH340K): built with arduino-cli (esp32 core
 // 2.0.11), live wipe, flashed with a provisioned guardcfg (armed=1, deadman=0, brick=1, max_att=2), and
 // a wrong-password ×2 trigger over serial OBLITERATED the entire flash (esptool read-back: bootloader,
 // partition table, app, guardcfg — all 0xFF).

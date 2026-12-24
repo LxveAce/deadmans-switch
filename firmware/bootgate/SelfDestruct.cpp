@@ -698,7 +698,7 @@ bool SelfDestruct::wipeInternal(const GateConfig& cfg) {
 // bootloader, and the running app/factory region via esp_flash_erase_region (raw offsets, because
 // after the partition table is gone the esp_partition_* APIs are invalid).
 //
-// *** UNVERIFIED PRIMITIVE *** — self-erase of the currently-running app region is the one step
+// UNVERIFIED PRIMITIVE: self-erase of the currently-running app region is the one step
 // no primary Espressif source documents (RESEARCH-DIGEST.md rated UNCERTAIN). It must be proven on
 // a SACRIFICIAL board (docs/SPIKE-PLAN.md) and requires CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED=y,
 // or the IDF dangerous-write check abort()s the instant we touch the boot chain.
